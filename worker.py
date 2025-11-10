@@ -6,18 +6,17 @@ from telegram.ext import (
     filters,
 )
 from telegram import Update, Document
-
-import os
-import shutil
 from datetime import datetime
 from openpyxl import load_workbook, Workbook
+import os
 
 logging.basicConfig(level=logging.INFO)
 
 TOKEN = "7613979426:AAEyeSfvLlLmvsXzpFOoB8d0KFbE4K27wnc"
 
-INPUT = "/storage/emulated/10/Pydroid3/input.xlsx"
-OUTPUT = "/storage/emulated/10/Pydroid3/razdelenniy_spisok.xlsx"
+# локальные пути — работают на сервере
+INPUT = "input.xlsx"
+OUTPUT = "razdelenniy_spisok.xlsx"
 
 
 async def start(update, context):
@@ -35,17 +34,23 @@ async def handle_file(update: Update, context):
         await update.message.reply_text("Нужен .xlsx файл")
         return
 
-    # сохраняем присланный файл
     tgfile = await doc.get_file()
     await tgfile.download_to_drive(INPUT)
 
-    # запускаем твою логику деления
-    run_split(INPUT, OUTPUT)
+    try:
+        run_split(INPUT, OUTPUT)
+    except Exception as e:
+        await update.message.reply_text(f"Ошибка: {e}")
+        return
 
-    # отправляем итоговый файл
     dt = datetime.now().strftime("%d.%m.%Y %H:%M")
+
+    if not os.path.exists(OUTPUT):
+        await update.message.reply_text("Файл не создан, ошибка обработки")
+        return
+
     await update.message.reply_document(
-        open(OUTPUT, "rb"),
+        document=open(OUTPUT, "rb"),
         caption=f"Готово: {dt}"
     )
 
